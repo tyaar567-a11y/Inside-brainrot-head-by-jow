@@ -1,0 +1,144 @@
+-- ==========================================================
+-- JOW HUB V42 - DARK GLASSMORPHISM (RESTORED)
+-- ==========================================================
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local LP = Players.LocalPlayer
+local CoreGui = game:GetService("CoreGui")
+
+-- [ CLEANUP ]
+if CoreGui:FindFirstChild("JowHub_Final") then CoreGui.JowHub_Final:Destroy() end
+
+local SG = Instance.new("ScreenGui", CoreGui)
+SG.Name = "JowHub_Final"
+SG.ResetOnSpawn = false
+
+-- [ SHARED VARIABLES ]
+local savedPos = nil
+local remContainer = RS:WaitForChild("packages"):WaitForChild("_Index"):WaitForChild("littensy_remo@1.5.3"):WaitForChild("remo"):WaitForChild("container")
+
+-- [ STYLE CONFIG ]
+local ACCENT_COLOR = Color3.fromRGB(0, 255, 255)
+local BG_COLOR = Color3.fromRGB(15, 15, 15)
+
+-- [ FUNCTIONS ]
+local function KillCharacter()
+    if LP.Character and LP.Character:FindFirstChild("Humanoid") then
+        task.wait(0.1)
+        LP.Character.Humanoid.Health = 0
+    end
+end
+
+local function DoBaseTeleport()
+    if savedPos and LP.Character:FindFirstChild("HumanoidRootPart") then
+        LP.Character.HumanoidRootPart.CFrame = savedPos
+        task.spawn(KillCharacter)
+    end
+end
+
+-- [ UI BUILDER ]
+local function CreateFrame(name, pos, size, titleTxt)
+    local f = Instance.new("Frame", SG)
+    f.Name = name; f.BackgroundColor3 = BG_COLOR; f.BackgroundTransparency = 0.1
+    f.Position = pos; f.Size = size; f.Active = true; f.Draggable = true
+    f.ClipsDescendants = true
+    Instance.new("UICorner", f).CornerRadius = UDim.new(0, 10)
+    local stroke = Instance.new("UIStroke", f)
+    stroke.Color = ACCENT_COLOR; stroke.Thickness = 1.5
+    
+    local title = Instance.new("TextLabel", f)
+    title.Size = UDim2.new(1, 0, 0, 30); title.Text = titleTxt
+    title.TextColor3 = ACCENT_COLOR; title.Font = Enum.Font.GothamBold
+    title.TextSize = 14; title.BackgroundTransparency = 1
+    
+    local toggleBtn = Instance.new("TextButton", f)
+    toggleBtn.Size = UDim2.new(0, 30, 0, 30); toggleBtn.Position = UDim2.new(1, -30, 0, 0)
+    toggleBtn.Text = "▼"; toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+    toggleBtn.BackgroundTransparency = 1
+    
+    local content = Instance.new("Frame", f)
+    content.Name = "Content"; content.Size = UDim2.new(1, 0, 1, -30)
+    content.Position = UDim2.new(0, 0, 0, 30); content.BackgroundTransparency = 1
+
+    local isOpen = true
+    toggleBtn.MouseButton1Click:Connect(function()
+        isOpen = not isOpen
+        f:TweenSize(isOpen and size or UDim2.new(0, size.X.Offset, 0, 30), "Out", "Quad", 0.2)
+        toggleBtn.Text = isOpen and "▼" or "▲"
+    end)
+    return content
+end
+
+local function AddBtn(parent, txt, callback)
+    local b = Instance.new("TextButton", parent)
+    b.Size = UDim2.new(0.9, 0, 0, 30); b.Position = UDim2.new(0.05, 0, 0, (#parent:GetChildren()-1)*35 + 5)
+    b.BackgroundColor3 = Color3.fromRGB(30, 30, 30); b.Text = txt
+    b.TextColor3 = Color3.new(1, 1, 1); b.Font = Enum.Font.Gotham
+    b.TextSize = 12; Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
+    b.MouseButton1Click:Connect(callback)
+end
+
+-- [ MAIN UI ]
+local MainContent = CreateFrame("Main", UDim2.new(0.02, 0, 0.2, 0), UDim2.new(0, 200, 0, 250), "Creators by jow")
+
+AddBtn(MainContent, "Claim Brainrot", function()
+    if CoreGui:FindFirstChild("JowMiniMenu") then return end
+    local MiniSG = Instance.new("ScreenGui", CoreGui)
+    MiniSG.Name = "JowMiniMenu"
+    local F = Instance.new("Frame", MiniSG)
+    F.BackgroundColor3 = BG_COLOR; F.BackgroundTransparency = 0.2
+    F.Position = UDim2.new(0.45, 0, 0.45, 0); F.Size = UDim2.new(0, 100, 0, 40)
+    F.Active = true; F.Draggable = true
+    Instance.new("UICorner", F).CornerRadius = UDim.new(0, 6)
+    Instance.new("UIStroke", F).Color = ACCENT_COLOR
+    
+    local SetB = Instance.new("TextButton", F)
+    SetB.Size = UDim2.new(0.5, 0, 1, 0); SetB.BackgroundTransparency = 1
+    SetB.Text = "Set"; SetB.TextColor3 = Color3.new(1,1,1); SetB.Font = Enum.Font.GothamBold
+    
+    local TPB = Instance.new("TextButton", F)
+    TPB.Size = UDim2.new(0.5, 0, 1, 0); TPB.Position = UDim2.new(0.5, 0, 0, 0)
+    TPB.BackgroundTransparency = 1; TPB.Text = "TP"; TPB.TextColor3 = ACCENT_COLOR
+    
+    SetB.MouseButton1Click:Connect(function() savedPos = LP.Character.HumanoidRootPart.CFrame; SetB.Text = "Saved!" end)
+    TPB.MouseButton1Click:Connect(DoBaseTeleport)
+end)
+
+AddBtn(MainContent, "Auto Collect Cash", function()
+    _G.autoC = not _G.autoC
+    while _G.autoC do for i=1,48 do task.spawn(function() remContainer["data.base.collectPadMoney"]:InvokeServer(i) end) end task.wait(0.5) end
+end)
+AddBtn(MainContent, "Auto Upgrade Base", function()
+    _G.autoU = not _G.autoU
+    while _G.autoU do remContainer["data.base.upgradeBase"]:FireServer(); task.wait(0.5) end
+end)
+AddBtn(MainContent, "Auto Buy All Coils", function()
+    local cList = {"red", "blue", "yellow", "water", "lava", "poison", "abyss", "inferno", "dream", "rainbow", "magma"}
+    for _, name in pairs(cList) do remContainer["data.toolShop.buySpeedCoil"]:FireServer(name) end
+end)
+AddBtn(MainContent, "Auto Rebirth", function()
+    _G.autoR = not _G.autoR
+    while _G.autoR do remContainer["data.base.rebirth"]:FireServer(); task.wait(1) end
+end)
+
+-- [ TP NEST ]
+local TPContent = CreateFrame("TP", UDim2.new(0.25, 0, 0.2, 0), UDim2.new(0, 200, 0, 300), "TELEPORT NEST")
+local Scroll = Instance.new("ScrollingFrame", TPContent)
+Scroll.Size = UDim2.new(1, 0, 1, -5); Scroll.BackgroundTransparency = 1
+Scroll.CanvasSize = UDim2.new(0, 0, 0, 600); Scroll.ScrollBarThickness = 2
+
+local nests = {
+    {"Meowl", "meowl"}, {"Eleccobee", "eleccoBee"}, {"Lava Golem", "lavaGolem"}, {"Frogio Blingo", "frogioBlingo"}, 
+    {"Dragon Cannelloni", "dragonCannelloni"}, {"Job Sahur", "jobJobJobSahur"}, {"Strawberry", "strewberry"}, 
+    {"Yellow Lucky Block", "yellowLuckyBlock"}, {"Karkar Kurkur", "karkarKurkurkur"}, {"Esok Sekolah", "esokSekolah"}, 
+    {"Brainrot 67", "brainrot67"}, {"Noob", "noob"}
+}
+
+for i, v in ipairs(nests) do
+    local b = Instance.new("TextButton", Scroll)
+    b.Size = UDim2.new(0.9, 0, 0, 30); b.Position = UDim2.new(0.05, 0, 0, (i-1)*35)
+    b.BackgroundColor3 = Color3.fromRGB(30, 30, 30); b.Text = "TP to " .. v[1]
+    b.TextColor3 = Color3.new(1, 1, 1); b.Font = Enum.Font.Gotham; b.TextSize = 12
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
+    b.MouseButton1Click:Connect(function() remContainer["game.nest.enterNest"]:FireServer(v[2]) end)
+end
